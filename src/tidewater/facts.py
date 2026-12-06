@@ -176,6 +176,13 @@ FACTS = {
         "text": "Two stones by the churchyard wall, cut the same year: Harry "
         "Blythe, mate, and Nell Reade, deckhand, lost with the Marigold. "
         "Reade. Tom's name. She was his daughter.",
+        "leads": [
+            {
+                "to": THE_ROPE,
+                "text": "Nell was Tom's girl. A father keeps whatever he has "
+                "left of a night like that, and Tom keeps the tavern till late.",
+            },
+        ],
     },
     THE_OIL: {
         "title": "The lamp went out",

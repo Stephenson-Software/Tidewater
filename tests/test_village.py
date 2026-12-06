@@ -44,6 +44,17 @@ def test_the_trail_is_connected_by_leads():
         assert later in chain, (earlier, later)
 
 
+def test_the_hands_point_back_to_tom_until_his_rope_is_known():
+    # Nell's stone opens a beat with Tom, so learning it should not strand
+    # the player: the journal sends them to the tavern for what Tom kept.
+    game = FakeGame()
+    journal = Journal(game)
+    game.learn(facts.THE_HANDS)
+    assert "Tom keeps the tavern till late" in journal.leadsText()
+    game.learn(facts.THE_ROPE)
+    assert "Tom keeps the tavern till late" not in journal.leadsText()
+
+
 def test_the_journal_lists_leads_for_what_you_know_and_drops_them_once_learned():
     game = FakeGame()
     journal = Journal(game)

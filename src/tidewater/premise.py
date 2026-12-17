@@ -125,12 +125,18 @@ PARAGRAPHS = [
 ENDING_FACTS = (facts.LOOP_BROKEN, facts.THE_LIGHT_HELD, facts.THE_NIGHT_MENDED)
 
 
+def _earned(meta, needed):
+    """Whether a paragraph can be told yet. With the rope hung as well, the
+    light is learned at nine while the day still has two hours to run, and
+    its paragraph tells of the morning after - so it waits for one."""
+    if facts.THE_LIGHT_HELD in needed and not meta.loopBroken:
+        return False
+    return all(meta.knows(f) for f in needed)
+
+
 def text(meta):
     """The story so far, in plain words, for the journal."""
-    shown = []
-    for needed, paragraph in PARAGRAPHS:
-        if all(meta.knows(f) for f in needed):
-            shown.append((needed, paragraph))
+    shown = [p for p in PARAGRAPHS if _earned(meta, p[0])]
     # Keep only the last ending paragraph earned (the whole night, if both).
     endings = [p for p in shown if p[0] and p[0][0] in ENDING_FACTS]
     if endings:
@@ -138,7 +144,7 @@ def text(meta):
         if meta.knows(facts.THE_NIGHT_MENDED):
             keep = next(p for p in shown if p[0] == (facts.THE_NIGHT_MENDED,))
         shown = [p for p in shown if p not in endings or p is keep]
-    known = sum(1 for p in PARAGRAPHS if all(meta.knows(f) for f in p[0]))
+    known = sum(1 for p in PARAGRAPHS if _earned(meta, p[0]))
     footer = "\n\n(%d of %d parts of the story known. The rest is in the village.)" % (
         known,
         len(PARAGRAPHS),

@@ -29,6 +29,7 @@ def test_the_story_grows_with_the_facts_in_plain_words():
 
 def test_the_ending_paragraph_is_the_latest_one_and_both_wins():
     game = FakeGame()
+    game.meta.loopBroken = True
     game.learn(facts.LOOP_BROKEN)
     text = premise.text(game.meta)
     assert "You hung the rope" in text and "Both." not in text

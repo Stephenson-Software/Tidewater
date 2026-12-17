@@ -4,11 +4,12 @@ the flags module and the ENDINGS table."""
 
 import pytest
 
-from tidewater import facts, flags, villagers
+from tidewater import facts, flags, premise, villagers
 from tidewater import loop as engine
 from tidewater.header import buildHeader
 from tidewater.loop import BELL_HOUR, STORM_HOUR, advance
 from tidewater.progression import THE_OTHER_WAY, isUnlocked
+from tidewater.scenes.journal import Journal
 from conftest import FakeGame
 from test_game import LOOP_ONE, scripted  # noqa: F401 - fixture
 
@@ -367,6 +368,42 @@ def test_the_lit_lamp_and_the_hung_rope_together_mend_the_night(scripted):
     ] == "Day 1 after the bell and the light"
     lit = [m for m in ui.menus if m[0].startswith("The lamp room. The lamp is lit")]
     assert lit and "Wait in the lamp room for nine" in lit[0][1]
+
+
+def journalPages(game):
+    journal = Journal(game)
+    return premise.text(game.meta), journal.knownText() + journal.leadsText()
+
+
+def test_between_the_light_and_the_bell_the_journal_does_not_say_the_day_ended():
+    # Both halves done: the light holds at nine, and home (and the journal in
+    # it) can be reached for the two hours before the bell.
+    game = FakeGame()
+    game.loop.flags[flags.LAMP_LIT] = True
+    game.loop.flags[flags.ROPE_HUNG] = True
+    advance(game, STORM_HOUR - 8)
+    assert game.meta.knows(facts.THE_LIGHT_HELD) and not game.meta.loopBroken
+    story, known = journalPages(game)
+    assert "WHAT YOU DID." not in story
+    assert "(1 of %d parts" % len(premise.PARAGRAPHS) in story
+    assert facts.title(facts.THE_LIGHT_HELD) in known
+    assert "The bell has still not been rung." in known
+    for untrue in ("no bell at eleven", "The day ended", "Ada told you", "no rope"):
+        assert untrue not in known, untrue
+
+    advance(game, BELL_HOUR - STORM_HOUR)
+    story, known = journalPages(game)
+    assert "WHAT YOU DID. Both." in story
+    assert "no bell at eleven" not in known
+
+
+def test_after_the_light_alone_the_journal_tells_how_the_night_ended():
+    game = FakeGame()
+    game.loop.flags[flags.LAMP_LIT] = True
+    advance(game, STORM_HOUR - 8)
+    story, known = journalPages(game)
+    assert "WHAT YOU DID. You put oil in the lamp" in story
+    assert "The bell has still not been rung." in known
 
 
 def test_the_journal_counts_both_trails(scripted):

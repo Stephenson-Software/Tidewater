@@ -200,16 +200,19 @@ FACTS = {
             },
         ],
     },
+    # Learned at nine on both roads: as the ending when the lamp is all that
+    # was mended, and with two hours still to run when the rope is hung too.
+    # So neither line here may say how the night ended, or that the bell has
+    # no rope.
     THE_LIGHT_HELD: {
         "title": "The night the light held",
         "text": "You filled the lamp and lit it, and when the storm came in "
-        "at nine the light on the point met it and did not go out. Ada told "
-        "you the rest, up there in the lamp room. There was no bell at "
-        "eleven. The day ended. The next one was new.",
+        "at nine the light on the point met it and did not go out. Thirty "
+        "years late, there was a light to come home by.",
         "leads": [
             {
                 "to": THE_NIGHT_MENDED,
-                "text": "The light held. The bell still has no rope on it. Two "
+                "text": "The light held. The bell has still not been rung. Two "
                 "things failed the Marigold; only one is mended.",
             },
         ],

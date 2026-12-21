@@ -80,6 +80,12 @@ def lighthouseOpen(hour):
     return KEEPER_LEAVES_DOCKS <= hour < STORM_HOUR
 
 
+def evening(hour):
+    """From the hour the tavern opens the village has gone indoors for the
+    night; the scenes that read the light by the hour ask this."""
+    return hour >= TAVERN_OPEN
+
+
 def stormRaging(hour):
     return hour >= STORM_HOUR
 

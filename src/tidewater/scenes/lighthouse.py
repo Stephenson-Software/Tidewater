@@ -5,6 +5,7 @@ from tidewater.loop import (
     BELL_HOUR,
     KEEPER_LEAVES_DOCKS,
     STORM_HOUR,
+    evening,
     lighthouseOpen,
     stormRaging,
 )
@@ -37,6 +38,11 @@ class Lighthouse(Scene):
                 "The lamp room in the storm. Spray on the glass and the beam "
                 "going round over empty water. An ordinary storm, an ordinary "
                 "night, and the lamp burning because you lit it."
+            )
+        if lighthouseOpen(hour) and self.loop.flags.get(LAMP_LIT) and evening(hour):
+            return (
+                "The lamp room. The lamp is lit and turning ahead of the "
+                "weather, and the brass is warm. Ada is not polishing anything."
             )
         if lighthouseOpen(hour) and self.loop.flags.get(LAMP_LIT):
             return (
@@ -84,12 +90,19 @@ class Lighthouse(Scene):
         elif kind == "light":
             self.loop.items.remove(villagers.OIL)
             self.loop.flags[LAMP_LIT] = True
+            if evening(self.loop.hour):
+                when = (
+                    "The light is going and the front is emptying toward the "
+                    "tavern; one or two people stop on the way, look up at the "
+                    "point, and walk on."
+                )
+            else:
+                when = "It is the middle of the day. Nobody on the front looks up."
             self.ui.showDialogue(
                 "Ada shows you the filler and stands back. The oil goes in "
                 "clear and the wick takes on the second match, and the lens "
                 "turns it into a bar of light that goes out over the water "
-                "and comes round again. It is the middle of the day. Nobody "
-                "on the front looks up. Ada does not look away."
+                "and comes round again. %s Ada does not look away." % when
             )
         elif kind == "waitForStorm":
             return self.afterHours(max(1, STORM_HOUR - self.loop.hour))

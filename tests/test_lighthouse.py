@@ -3,7 +3,13 @@ the day, which rows it offers, and where the storm leaves the player."""
 
 from tidewater import facts, villagers
 from tidewater.flags import LAMP_LIT, LIGHT_HELD, ROPE_HUNG
-from tidewater.loop import BELL_HOUR, KEEPER_LEAVES_DOCKS, STORM_HOUR
+from tidewater.loop import (
+    BELL_HOUR,
+    KEEPER_LEAVES_DOCKS,
+    STORM_HOUR,
+    TAVERN_OPEN,
+    evening,
+)
 from tidewater.scenes.lighthouse import Lighthouse
 from conftest import FakeGame, ScriptedUI
 
@@ -100,3 +106,33 @@ def test_the_held_light_counts_down_to_the_bell():
     assert lighthouse.descriptor().endswith("Two hours to eleven.")
     game.loop.hour = BELL_HOUR - 1
     assert lighthouse.descriptor().endswith("An hour to eleven.")
+
+
+def test_a_lamp_lit_in_the_day_is_lit_in_the_middle_of_the_day():
+    game = atTheLighthouse(10, ["Fill the lamp and light it"])
+    game.loop.items.append(villagers.OIL)
+    Lighthouse(game).run()
+    assert game.ui.saw("It is the middle of the day.")
+    assert not game.ui.saw("emptying toward the tavern")
+    assert "hours early" in Lighthouse(game).descriptor()
+
+
+def test_a_lamp_lit_in_the_evening_is_not_said_to_be_lit_at_midday():
+    # Two hours before the storm, so the hour lighting it takes does not carry
+    # the clock into nine and the light's ending.
+    game = atTheLighthouse(STORM_HOUR - 2, ["Fill the lamp and light it"])
+    assert evening(game.loop.hour)
+    game.loop.items.append(villagers.OIL)
+    Lighthouse(game).run()
+    assert game.loop.flags[LAMP_LIT] is True
+    assert game.ui.saw("emptying toward the tavern")
+    assert not game.ui.saw("middle of the day")
+    descriptor = Lighthouse(game).descriptor()
+    assert "lamp is lit and turning ahead of the weather" in descriptor
+    assert "hours early" not in descriptor
+
+
+def test_evening_begins_when_the_tavern_opens():
+    assert not evening(TAVERN_OPEN - 1)
+    assert evening(TAVERN_OPEN)
+    assert evening(STORM_HOUR - 1)

@@ -61,6 +61,13 @@ def slotMetadata(slotPath, data):
     }
 
 
+def _removeIfThere(path):
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
 # @author Daniel McCoy Stephenson
 class Tidewater:
     def __init__(self, interfaceType=INTERFACE_TYPE):
@@ -74,6 +81,7 @@ class Tidewater:
             readMetadata=slotMetadata,
         )
         self.failedLoad = None
+        self.savingOff = False
 
         self.meta = MetaState()
         self.loop = LoopState()
@@ -169,9 +177,20 @@ class Tidewater:
     def save(self):
         data = toSaveDict(self.meta, self.loop)
         validateAgainstSchema(data, SCHEMA_PATH)
+        if self.savingOff:
+            return
         path = self.saveFileManager.get_save_path(SAVE_FILENAME)
-        with open(path, "w", encoding="utf-8") as saveFile:
-            json.dump(data, saveFile, indent=2)
+        # Written beside the save and swapped in once complete: opening the
+        # save itself with "w" empties it first, so a crash or a full disk
+        # there would leave neither the old run nor the new one.
+        temporaryPath = path + ".tmp"
+        try:
+            with open(temporaryPath, "w", encoding="utf-8") as saveFile:
+                json.dump(data, saveFile, indent=2)
+            os.replace(temporaryPath, path)
+        except OSError:
+            _removeIfThere(temporaryPath)
+            raise
         syncBrowserSaves()
 
     def load(self, path):
@@ -188,14 +207,37 @@ class Tidewater:
             self.meta, self.loop = MetaState(), LoopState()
 
     def _preserveDamagedSave(self, path):
+        """Keep the bytes of a save that would not load, and tell the player.
+
+        Copied aside if possible, and the slot is then played on. If not, the
+        slot is left alone: play moves to a free slot, or is not saved at all
+        when there is none, because save() would overwrite the only copy."""
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         backup = "%s.damaged-%s" % (path, stamp)
         try:
             shutil.copy2(path, backup)
-            where = "A copy was kept at %s." % backup
+            outcome = (
+                "You'll start a fresh game in this slot. A copy was kept at %s."
+                % backup
+            )
         except OSError:
-            where = "It could not be copied aside."
+            _removeIfThere(backup)  # half a copy would pass for a rescued save
+            outcome = self._leaveDamagedSlot()
         self.ui.showDialogue(
-            "This save could not be read (%s). You'll start a fresh game in "
-            "this slot. %s" % (self.failedLoad, where)
+            "This save could not be read (%s). %s" % (self.failedLoad, outcome)
+        )
+
+    def _leaveDamagedSlot(self):
+        """Point save() away from the selected slot. Returns what to say."""
+        freeSlot = self.saveFileManager.get_next_available_slot()
+        if freeSlot is None:
+            self.savingOff = True
+            return (
+                "It could not be copied aside, so it was left as it is. No other "
+                "slot is free: you can play a fresh game, but it will not be saved."
+            )
+        self.saveFileManager.select_save_slot(freeSlot)
+        return (
+            "It could not be copied aside, so it was left as it is. You'll start "
+            "a fresh game in slot %d instead." % freeSlot
         )

@@ -260,10 +260,11 @@ def test_a_damaged_save_that_cannot_be_copied_says_so(scripted, monkeypatch):
     game, ui = scripted(["Create New Save", "Quit"])
     game.play()
     path = game.saveFileManager.get_save_path("save.json")
+    damagedText = (
+        '{"version": 1, "meta": {"loops": 0, "facts": []}, "loop": {"hour": 8}}'
+    )
     with open(path, "w") as f:
-        f.write(
-            '{"version": 1, "meta": {"loops": 0, "facts": []}, "loop": {"hour": 8}}'
-        )  # loops < 1
+        f.write(damagedText)
 
     def refuse(src, dst):
         raise OSError("read-only")
@@ -272,13 +273,57 @@ def test_a_damaged_save_that_cannot_be_copied_says_so(scripted, monkeypatch):
     game2, ui2 = scripted(["Load Slot 1", "Quit"])
     game2.play()
     assert ui2.saw("could not be read")
-    assert ui2.saw("It could not be copied aside.")
+    assert ui2.saw("It could not be copied aside, so it was left as it is.")
     assert not ui2.saw("A copy was kept at")
     assert not any(
         name.startswith("save.json.damaged-")
         for name in os.listdir(os.path.dirname(path))
     )
     assert game2.meta.loops == 1
+    # The only copy of the damaged run is still there: play went to slot 2.
+    with open(path) as f:
+        assert f.read() == damagedText
+    assert game2.saveFileManager.selected_save_slot == 2
+    assert os.path.exists(game2.saveFileManager.get_save_path("save.json"))
+
+
+def test_with_no_free_slot_a_damaged_save_is_not_overwritten(scripted, monkeypatch):
+    def refuse(source, destination):
+        raise OSError("read-only")
+
+    game, ui = scripted(["Create New Save", "Quit"])
+    game.play()
+    path = game.saveFileManager.get_save_path("save.json")
+    with open(path, "w") as f:
+        f.write('{"version": 1}')
+    monkeypatch.setattr(gameModule.shutil, "copy2", refuse)
+    monkeypatch.setattr(
+        gameModule.SaveFileManager, "get_next_available_slot", lambda self: None
+    )
+    game2, ui2 = scripted(["Load Slot 1", "Quit"])
+    game2.play()
+    assert ui2.saw("it will not be saved")
+    with open(path) as f:
+        assert f.read() == '{"version": 1}'
+    assert os.listdir(os.path.dirname(path)) == ["save.json"]
+
+
+def test_a_save_that_fails_halfway_leaves_the_old_one(scripted, monkeypatch):
+    def fullDisk(data, saveFile, **options):
+        saveFile.write("{")
+        raise OSError("no space left")
+
+    game, ui = scripted(["Create New Save", "Quit"])
+    game.play()
+    path = game.saveFileManager.get_save_path("save.json")
+    with open(path) as f:
+        before = f.read()
+    monkeypatch.setattr(gameModule.json, "dump", fullDisk)
+    with pytest.raises(OSError):
+        game.save()
+    with open(path) as f:
+        assert f.read() == before
+    assert os.listdir(os.path.dirname(path)) == ["save.json"]
 
 
 def test_a_save_in_an_unknown_place_wakes_on_the_docks(scripted):

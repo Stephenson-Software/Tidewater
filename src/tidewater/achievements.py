@@ -116,10 +116,14 @@ ENDING_FACTS = (
 CLUES = tuple(f for f in facts.FACTS if f not in ENDING_FACTS)
 
 
-def unlock(achievementId):
+def unlock(achievementId, earlier=False):
     """Report one unlock. Never raises; the game never waits on it."""
     try:
-        arcade.unlock(achievementId)
+        if earlier:
+            # credited, but not counted by arcade as reached today
+            arcade.unlock(achievementId, earlier=True)
+        else:
+            arcade.unlock(achievementId)
     except Exception:
         pass
 
@@ -133,11 +137,11 @@ def factLearned(meta, factId):
         unlock(EVERY_THREAD)
 
 
-def endingReached(endingId):
+def endingReached(endingId, earlier=False):
     """The loop was just broken this way."""
     achievementId = ENDING_ACHIEVEMENTS.get(endingId)
     if achievementId is not None:
-        unlock(achievementId)
+        unlock(achievementId, earlier)
 
 
 def choiceRemembered():
@@ -152,11 +156,11 @@ def catchUp(meta):
     for factId in meta.facts:
         achievementId = FACT_ACHIEVEMENTS.get(factId)
         if achievementId is not None:
-            unlock(achievementId)
+            unlock(achievementId, earlier=True)
     if all(meta.knows(clue) for clue in CLUES):
-        unlock(EVERY_THREAD)
+        unlock(EVERY_THREAD, earlier=True)
     endings = list(meta.endings)
     if meta.loopBroken and not endings:
         endings = [ENDING_BELL]  # a save from before the second ending
     for endingId in endings:
-        endingReached(endingId)
+        endingReached(endingId, earlier=True)

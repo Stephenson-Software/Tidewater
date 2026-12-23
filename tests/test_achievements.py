@@ -14,12 +14,25 @@ from test_game import LOOP_ONE, LOOP_TWO, scripted  # noqa: F401 - fixture
 from test_second_ending import LOOP_TWO_THE_LIGHT
 
 
+class Unlocks(list):
+    """The ids reported to arcade; `earlier` has those a loaded save had already earned."""
+
+    def __init__(self):
+        super().__init__()
+        self.earlier = []
+
+    def __call__(self, achievementId, earlier=False):
+        self.append(achievementId)
+        if earlier:
+            self.earlier.append(achievementId)
+
+
 @pytest.fixture
 def unlocks(monkeypatch):
     """Record every arcade unlock instead of sending it (it is a no-op
     outside the browser anyway)."""
-    calls = []
-    monkeypatch.setattr(achievements.arcade, "unlock", calls.append)
+    calls = Unlocks()
+    monkeypatch.setattr(achievements.arcade, "unlock", calls)
     return calls
 
 
@@ -175,6 +188,7 @@ def test_the_clues_are_every_fact_but_what_an_ending_tells():
 def test_a_loaded_save_catches_up_and_is_not_changed(scripted, unlocks):
     game, ui = scripted(LOOP_ONE + LOOP_TWO)
     game.play()
+    assert unlocks and unlocks.earlier == []  # earned just now
     path = game.saveFileManager.get_save_path("save.json")
     with open(path, encoding="utf-8") as saveFile:
         before = json.load(saveFile)
@@ -183,6 +197,8 @@ def test_a_loaded_save_catches_up_and_is_not_changed(scripted, unlocks):
     game, ui = scripted(["Load Slot 1", "Quit"])
     game.play()
     assert unlocks == ["in-the-ledger", "first-reset", "ended-by-the-bell"]
+    # credited, but not as reached today
+    assert unlocks.earlier == list(unlocks)
     with open(path, encoding="utf-8") as saveFile:
         assert json.load(saveFile) == before
 

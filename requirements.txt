@@ -1,2 +1,2 @@
-tak @ git+https://github.com/Stephenson-Software/tak@v0.5.0
+tak @ git+https://github.com/Stephenson-Software/tak@v0.6.0
 jsonschema

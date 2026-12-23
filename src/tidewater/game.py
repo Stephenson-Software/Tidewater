@@ -70,6 +70,9 @@ def _removeIfThere(path):
 
 # @author Daniel McCoy Stephenson
 class Tidewater:
+    # Saving is on unless a damaged save has to be left alone (_leaveDamagedSlot).
+    savingOff = False
+
     def __init__(self, interfaceType=INTERFACE_TYPE):
         self.running = True
         self.usageReporting = TraceClient.disabled()
@@ -81,7 +84,6 @@ class Tidewater:
             readMetadata=slotMetadata,
         )
         self.failedLoad = None
-        self.savingOff = False
 
         self.meta = MetaState()
         self.loop = LoopState()

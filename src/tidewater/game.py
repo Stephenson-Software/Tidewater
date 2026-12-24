@@ -100,7 +100,11 @@ class Tidewater:
         self.stillAlts = stills.load()
 
         chosen = chooseSlot(
-            self.ui, self.saveFileManager, TITLE + " - Save Files", describeSlot
+            self.ui,
+            self.saveFileManager,
+            TITLE + " - Save Files",
+            describeSlot,
+            welcome=TITLE,
         )
         if chosen is None:
             # Ending the run rather than the process, so the front-end still

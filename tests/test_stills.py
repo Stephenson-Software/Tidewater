@@ -135,7 +135,7 @@ def test_each_place_is_drawn_with_its_own_still(monkeypatch):
         return ui
 
     monkeypatch.setattr(gameModule, "createUserInterface", fakeCreate)
-    holder["script"] = ["Create New Save", "Go to Gilbert's shop", "Quit"]
+    holder["script"] = ["Start a new game", "Go to Gilbert's shop", "Quit"]
     game = Tidewater()
     ui = holder["ui"]
     seen = []

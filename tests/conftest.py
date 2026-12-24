@@ -55,6 +55,9 @@ class ScriptedUI(BaseUserInterface):
                 "script ran out at menu %r: %r" % (descriptor, optionList)
             )
         wanted = self.script.pop(0)
+        # What starts a game is called something else once there are saves.
+        if wanted == "Start a new game" and wanted not in optionList:
+            wanted = "Create New Save"
         for index, label in enumerate(optionList):
             if wanted in label:
                 if reasons[index] is not None:

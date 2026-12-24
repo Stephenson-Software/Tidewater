@@ -37,7 +37,7 @@ def scripted(monkeypatch):
 # menu row or a dialogue question; the ScriptedUI fails loudly if one is
 # missing or unavailable, so this is the test that says the game is solvable.
 LOOP_ONE = [
-    "Create New Save",
+    "Start a new game",
     "Talk to Sam",
     "What about the bell",
     "[Back]",  # 8 -> 9: SAM_BELL
@@ -96,7 +96,7 @@ def test_the_loop_can_be_broken_in_two_loops(scripted):
 
 # The other way to the Marigold's name: Gilbert's hint instead of Sam's.
 LOOP_ONE_VIA_SHOP = [
-    "Create New Save",
+    "Start a new game",
     "Go to Gilbert's shop",
     "Talk to Gilbert",
     "What's the matter with Old Tom?",
@@ -147,7 +147,7 @@ def test_the_first_loop_alone_does_not_break_anything(scripted):
 def test_toms_line_needs_the_name_and_the_docks_need_the_rope(scripted):
     # Without the Marigold's name, Tom's question is not on the menu.
     game, ui = scripted(
-        ["Create New Save", "Go home"]
+        ["Start a new game", "Go home"]
         + ["Wait an hour"] * 10
         + ["Go to the tavern", "Talk to Old Tom", "I know about the Marigold"]
     )
@@ -158,7 +158,7 @@ def test_toms_line_needs_the_name_and_the_docks_need_the_rope(scripted):
 
 def test_the_storm_cuts_the_docks_off(scripted):
     game, ui = scripted(
-        ["Create New Save", "Go home"] + ["Wait an hour"] * 13 + ["Go to the docks"]
+        ["Start a new game", "Go home"] + ["Wait an hour"] * 13 + ["Go to the docks"]
     )
     with pytest.raises(AssertionError) as error:
         game.play()
@@ -167,7 +167,7 @@ def test_the_storm_cuts_the_docks_off(scripted):
 
 
 def test_being_on_the_docks_when_the_storm_hits_drives_you_home(scripted):
-    game, ui = scripted(["Create New Save"] + ["Wait an hour"] * 13 + ["Quit"])
+    game, ui = scripted(["Start a new game"] + ["Wait an hour"] * 13 + ["Quit"])
     game.play()
     assert game.loop.location == "home"
     assert ui.saw("driven back up the front")
@@ -176,7 +176,7 @@ def test_being_on_the_docks_when_the_storm_hits_drives_you_home(scripted):
 def test_fishing_is_the_same_every_loop(scripted):
     game, ui = scripted(
         [
-            "Create New Save",
+            "Start a new game",
             "Fish",
             "Fish",
             "Go home",
@@ -220,7 +220,7 @@ def test_a_saved_game_reloads_where_it_left_off(scripted, tmp_path):
 
 
 def test_the_journal_is_not_offered_in_the_first_loop(scripted):
-    game, ui = scripted(["Create New Save", "Go home", "Quit"])
+    game, ui = scripted(["Start a new game", "Go home", "Quit"])
     game.play()
     homeMenu = [m for m in ui.menus if m[0].startswith("Home")][0]
     assert not any("journal" in label for label in homeMenu[1])
@@ -234,7 +234,7 @@ def test_quitting_the_save_menu_plays_nothing_but_cleans_up(scripted):
 
 
 def test_a_damaged_save_is_copied_aside_and_started_fresh(scripted, tmp_path):
-    game, ui = scripted(["Create New Save", "Quit"])
+    game, ui = scripted(["Start a new game", "Quit"])
     game.play()
     path = game.saveFileManager.get_save_path("save.json")
     with open(path, "w") as f:
@@ -257,7 +257,7 @@ def test_a_damaged_save_is_copied_aside_and_started_fresh(scripted, tmp_path):
 
 
 def test_a_damaged_save_that_cannot_be_copied_says_so(scripted, monkeypatch):
-    game, ui = scripted(["Create New Save", "Quit"])
+    game, ui = scripted(["Start a new game", "Quit"])
     game.play()
     path = game.saveFileManager.get_save_path("save.json")
     damagedText = (
@@ -291,7 +291,7 @@ def test_with_no_free_slot_a_damaged_save_is_not_overwritten(scripted, monkeypat
     def refuse(source, destination):
         raise OSError("read-only")
 
-    game, ui = scripted(["Create New Save", "Quit"])
+    game, ui = scripted(["Start a new game", "Quit"])
     game.play()
     path = game.saveFileManager.get_save_path("save.json")
     with open(path, "w") as f:
@@ -313,7 +313,7 @@ def test_a_save_that_fails_halfway_leaves_the_old_one(scripted, monkeypatch):
         saveFile.write("{")
         raise OSError("no space left")
 
-    game, ui = scripted(["Create New Save", "Quit"])
+    game, ui = scripted(["Start a new game", "Quit"])
     game.play()
     path = game.saveFileManager.get_save_path("save.json")
     with open(path) as f:
@@ -327,7 +327,7 @@ def test_a_save_that_fails_halfway_leaves_the_old_one(scripted, monkeypatch):
 
 
 def test_a_save_in_an_unknown_place_wakes_on_the_docks(scripted):
-    game, ui = scripted(["Create New Save", "Quit"])
+    game, ui = scripted(["Start a new game", "Quit"])
     game.play()
     path = game.saveFileManager.get_save_path("save.json")
     with open(path, encoding="utf-8") as saveFile:
@@ -346,7 +346,7 @@ def test_a_save_in_an_unknown_place_wakes_on_the_docks(scripted):
 
 
 def test_loading_a_later_loop_catches_up_its_unlocks_silently(scripted):
-    game, ui = scripted(["Create New Save", "Quit"])
+    game, ui = scripted(["Start a new game", "Quit"])
     game.play()
     path = game.saveFileManager.get_save_path("save.json")
     # A save from before the unlocks were recorded: the rope is known and the
